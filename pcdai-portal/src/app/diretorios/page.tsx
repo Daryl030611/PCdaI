@@ -1,0 +1,1 @@
+import {Shell,PageHero} from "@/components/Site"; export default function Page(){return <Shell><PageHero title="Diretórios regionais" desc="Organização estadual e municipal."/><section className="section"><div className="container"><div className="notice">Os diretórios oficiais aparecerão aqui quando cadastrados e validados pela administração.</div></div></section></Shell>}

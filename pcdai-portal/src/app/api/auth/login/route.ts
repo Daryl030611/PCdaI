@@ -1,0 +1,3 @@
+import {NextResponse} from "next/server";import {z} from "zod";import bcrypt from "bcryptjs";import {db} from "@/lib/prisma";import {setSession} from "@/lib/auth";
+const schema=z.object({email:z.string().email(),password:z.string().min(1).max(200)});
+export async function POST(req:Request){try{const d=schema.parse(await req.json());const u=await db.user.findUnique({where:{email:d.email.toLowerCase()}});if(!u||!u.active||!await bcrypt.compare(d.password,u.passwordHash))return NextResponse.json({error:"E-mail ou senha inválidos."},{status:401});await setSession(u.id);return NextResponse.json({ok:true,role:u.role});}catch{return NextResponse.json({error:"Dados inválidos."},{status:400});}}

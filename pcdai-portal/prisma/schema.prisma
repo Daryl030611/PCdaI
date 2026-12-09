@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum Role { PRESIDENT VICE_PRESIDENT SECRETARY_GENERAL COUNCIL SECRETARY MEMBER }
+enum ApplicationStatus { PENDING REVIEW APPROVED REJECTED }
+enum NewsStatus { DRAFT PUBLISHED }
+enum TicketType { SUGGESTION COMPLAINT REPORT REQUEST QUESTION }
+enum TicketStatus { OPEN IN_PROGRESS CLOSED }
+enum VoteStatus { DRAFT OPEN CLOSED PUBLISHED }
+model User {
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  passwordHash String
+  role Role @default(MEMBER)
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  membership Membership?
+  authoredNews News[]
+  votes VoteRecord[]
+  logs AuditLog[]
+}
+model Membership {
+  id String @id @default(cuid())
+  userId String @unique
+  memberNumber String @unique
+  joinedAt DateTime @default(now())
+  status String @default("ACTIVE")
+  state String?
+  city String?
+  discordName String?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+model MembershipApplication {
+  id String @id @default(cuid())
+  protocol String @unique
+  fullName String
+  email String
+  discordName String?
+  state String
+  city String
+  motivation String
+  consent Boolean
+  status ApplicationStatus @default(PENDING)
+  adminNote String?
+  reviewedAt DateTime?
+  createdAt DateTime @default(now())
+}
+model News {
+  id String @id @default(cuid())
+  title String
+  slug String @unique
+  excerpt String
+  content String @db.Text
+  coverImage String?
+  category String
+  status NewsStatus @default(DRAFT)
+  authorId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  author User @relation(fields: [authorId], references: [id])
+}
+model Proposal {
+  id String @id @default(cuid())
+  category String
+  title String
+  description String @db.Text
+  objectives String? @db.Text
+  executionPlan String? @db.Text
+  expectedResults String? @db.Text
+  published Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+model Directory {
+  id String @id @default(cuid())
+  name String
+  level String
+  state String?
+  city String?
+  contact String?
+  status String @default("ACTIVE")
+  createdAt DateTime @default(now())
+}
+model Leader {
+  id String @id @default(cuid())
+  name String
+  office String
+  biography String? @db.Text
+  photoUrl String?
+  termStart DateTime?
+  termEnd DateTime?
+  active Boolean @default(true)
+}
+model Event {
+  id String @id @default(cuid())
+  title String
+  description String? @db.Text
+  category String
+  startsAt DateTime
+  endsAt DateTime?
+  location String?
+}
+model Document {
+  id String @id @default(cuid())
+  title String
+  category String
+  fileUrl String
+  public Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+model Ballot {
+  id String @id @default(cuid())
+  title String
+  description String @db.Text
+  options Json
+  status VoteStatus @default(DRAFT)
+  opensAt DateTime
+  closesAt DateTime
+  records VoteRecord[]
+}
+model VoteRecord {
+  id String @id @default(cuid())
+  ballotId String
+  userId String
+  choice String
+  createdAt DateTime @default(now())
+  ballot Ballot @relation(fields: [ballotId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([ballotId, userId])
+}
+model OmbudsmanTicket {
+  id String @id @default(cuid())
+  protocol String @unique
+  type TicketType
+  subject String
+  message String @db.Text
+  email String?
+  status TicketStatus @default(OPEN)
+  createdAt DateTime @default(now())
+}
+model SiteSetting {
+  key String @id
+  value String @db.Text
+  updatedAt DateTime @updatedAt
+}
+model AuditLog {
+  id String @id @default(cuid())
+  userId String?
+  action String
+  target String?
+  createdAt DateTime @default(now())
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
